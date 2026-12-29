@@ -26,7 +26,14 @@ export function CanvasConnect({ initialUrl, onDone }: { initialUrl: string; onDo
       return
     }
     setOk(t('canvas.hello', { name: r.data.name }))
-    await window.api.secrets.set({ canvasUrl: url, canvasToken: token.trim() })
+    try {
+      await window.api.secrets.set({ canvasUrl: url, canvasToken: token.trim() })
+    } catch {
+      setState('idle')
+      setOk(null)
+      setError(t('settings.keychainError'))
+      return
+    }
     setState('syncing')
     setSyncing(true)
     try {

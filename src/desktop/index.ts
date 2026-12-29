@@ -9,6 +9,7 @@ import * as ai from '../main/ai'
 import * as canvas from '../main/canvas'
 import { useCredentials } from '../main/credentials'
 import type { Desktop } from './protocol'
+import { writeBackup } from '../main/backup'
 import { keyStore } from './secrets'
 
 const keys = keyStore(process.env.SB_USER_DATA || Utils.paths.userData)
@@ -35,6 +36,12 @@ const rpc = BrowserView.defineRPC<Desktop>({
   maxRequestTime: 180000,
   handlers: {
     requests: {
+      backup: async ([text]) => {
+        const [directory] = await Utils.openFileDialog({
+          canChooseFiles: false, canChooseDirectory: true, allowsMultipleSelection: false
+        })
+        return directory ? writeBackup(directory, text) : null
+      },
       info: () => ({ version, locale: Intl.DateTimeFormat().resolvedOptions().locale, contestBuild: false }),
       jpeg,
       status: keys.status,

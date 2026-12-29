@@ -35,6 +35,7 @@ function encode(data: Uint8Array) {
 }
 const platform = /Mac/.test(navigator.platform) ? 'darwin' : /Win/.test(navigator.platform) ? 'win32' : 'linux'
 const api: ScholarApi = {
+  backup: { save: text => rpc.request.backup([text]) },
   app: {
     platform,
     info: () => rpc.request.info([]),
@@ -63,7 +64,9 @@ const api: ScholarApi = {
   // Notes already persist in IndexedDB. Keep images in the same transaction as their document.
   assets: {
     async save(data, ext) {
-      const mime = ext === 'png' ? 'png' : ext === 'webp' ? 'webp' : 'jpeg'
+      const format = ext.toLowerCase()
+      const mime = format === 'jpg' ? 'jpeg' : format
+      if (!/^(png|jpeg|webp|gif|avif|bmp|heic|heif)$/.test(mime)) throw new Error('Unsupported image type')
       return 'data:image/' + mime + ';base64,' + encode(data)
     }
   }

@@ -129,6 +129,7 @@ export interface AppInfo {
 }
 
 export interface ScholarApi {
+  backup: { save(text: string): Promise<string | null> }
   app: {
     info(): Promise<AppInfo>
     /** 'darwin' | 'win32' | 'linux' */

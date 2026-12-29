@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { AppInfo, SecretsStatus } from '@shared/types'
 import { Field, Page } from '../../components/Page'
 import { Button, Dialog, Input, SectionLabel, Segmented } from '../../components/ui'
+import { saveProfile } from '../../lib/backup'
 import { clearData } from '../../lib/db'
 import { CATEGORY_WEIGHTS, SCALE, YEAR_PARTS } from '../../lib/grading'
 import { useKV } from '../../lib/hooks'
@@ -14,6 +15,15 @@ import { CanvasConnect } from './CanvasConnect'
 
 function KeyField({ label, hint, source, onSave }: { label: string; hint: string; source: SecretsStatus['deepseek']; onSave: (v: string | null) => Promise<void> }): ReactNode {
   const { t } = useTranslation()
+  const notify = useUI(s => s.notify)
+  const save = async (value: string | null): Promise<void> => {
+    try {
+      await onSave(value)
+      setV('')
+    } catch {
+      notify(t('settings.keychainError'), 'error')
+    }
+  }
   const [v, setV] = useState('')
   return (
     <div className="py-3">
@@ -28,15 +38,12 @@ function KeyField({ label, hint, source, onSave }: { label: string; hint: string
         <Input type="password" value={v} onChange={(e) => setV(e.target.value)} placeholder={t('settings.keyPlaceholder')} />
         <Button
           disabled={!v.trim()}
-          onClick={async () => {
-            await onSave(v.trim())
-            setV('')
-          }}
+          onClick={() => save(v.trim())}
         >
           {t('common.save')}
         </Button>
         {source === 'user' && (
-          <Button variant="ghost" onClick={() => onSave(null)}>
+          <Button variant="ghost" onClick={() => save(null)}>
             {t('settings.removeKey')}
           </Button>
         )}
@@ -114,6 +121,16 @@ export function SettingsPage(): ReactNode {
             </div>
             <Field label={t('settings.useDemo')} hint={t('settings.useDemoHint')}>
               <Button onClick={() => setConfirm('demo')}>{t('settings.loadDemo')}</Button>
+            </Field>
+            <Field label={t('settings.backup')} hint={t('settings.backupHint')}>
+              <Button onClick={async () => {
+                try {
+                  const name = await saveProfile()
+                  if (name) ui.notify(t('settings.savedBackup', { name }))
+                } catch {
+                  ui.notify(t('settings.backupError'), 'error')
+                }
+              }}>{t('settings.backup')}</Button>
             </Field>
             <Field label={t('settings.useBlank')} hint={t('settings.useBlankHint')}>
               <Button onClick={() => setConfirm('blank')}>{t('settings.startBlank')}</Button>

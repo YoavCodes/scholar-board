@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import type { SecretsPatch, SecretsStatus } from '../shared/types'
@@ -30,12 +30,16 @@ export function keyStore(root: string, keyring = Bun.secrets) {
       zhipu: settings.zhipuKey ? 'user' : 'none'
     }
   }
-  async function update(patch: SecretsPatch) {
+  async function apply(patch: SecretsPatch) {
     mkdirSync(root, { recursive: true })
     const next = { ...settings }
     if (patch.canvasUrl !== undefined) {
       next.canvasUrl = patch.canvasUrl.trim().replace(/\/+$/, '')
-      if (next.canvasUrl && new URL(next.canvasUrl).protocol !== 'https:') throw new Error('Canvas requires HTTPS')
+      if (next.canvasUrl) {
+        const url = new URL(next.canvasUrl)
+        if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash)
+          throw new Error('Use an HTTPS Canvas URL without login details, queries or fragments')
+      }
       if (next.canvasUrl !== status().canvasUrl && !patch.canvasToken && settings.canvasToken)
         patch = { ...patch, canvasToken: null }
     }
@@ -50,9 +54,17 @@ export function keyStore(root: string, keyring = Bun.secrets) {
         delete next[name]
       }
     }
-    writeFileSync(file, JSON.stringify(next), { mode: 0o600 })
+    const temp = file + '.' + process.pid + '.tmp'
+    writeFileSync(temp, JSON.stringify(next), { mode: 0o600 })
+    renameSync(temp, file)
     settings = next
     return status()
+  }
+  let pending = Promise.resolve()
+  function update(patch: SecretsPatch) {
+    const result = pending.then(() => apply(patch))
+    pending = result.then(() => undefined, () => undefined)
+    return result
   }
   return {
     status, update,

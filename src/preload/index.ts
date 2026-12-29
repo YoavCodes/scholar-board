@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type { ScholarApi } from '@shared/types'
 
 const api: ScholarApi = {
+  backup: { save: text => ipcRenderer.invoke('backup:save', text) },
   app: {
     info: () => ipcRenderer.invoke('app:info'),
     platform: process.platform,

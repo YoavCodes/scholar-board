@@ -77,8 +77,7 @@ async function readStream(res: Response, onDelta: (d: string) => void): Promise<
   let full = ''
   for (;;) {
     const { value, done } = await reader.read()
-    if (done) break
-    buffer += decoder.decode(value, { stream: true })
+    buffer += done ? decoder.decode() + '\n' : decoder.decode(value, { stream: true })
     const lines = buffer.split('\n')
     buffer = lines.pop() ?? ''
     for (const line of lines) {
@@ -96,6 +95,7 @@ async function readStream(res: Response, onDelta: (d: string) => void): Promise<
         /* partial or keep-alive line */
       }
     }
+    if (done) break
   }
   return full
 }

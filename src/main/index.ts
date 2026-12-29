@@ -1,5 +1,7 @@
+import { writeBackup } from './backup'
+import { embedImages } from '../shared/backup'
 import { useCredentials } from './credentials'
-import { app, BrowserWindow, ipcMain, Menu, nativeTheme, net, protocol, shell, type MenuItemConstructorOptions } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, net, protocol, shell, type MenuItemConstructorOptions } from 'electron'
 import { execFile } from 'child_process'
 import { promisify } from 'util'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
@@ -95,6 +97,16 @@ function createWindow(): void {
 }
 
 function registerIpc(): void {
+  ipcMain.handle('backup:save', async (_event, text: string) => {
+    const { canceled, filePaths } = await dialog.showOpenDialog({ properties: ['openDirectory', 'createDirectory'] })
+    if (canceled || !filePaths[0]) return null
+    const archive = await embedImages(text, async name => {
+      const ext = name.split('.').pop()!.toLowerCase()
+      const mime = ext === 'jpg' ? 'jpeg' : ext
+      return 'data:image/' + mime + ';base64,' + readFileSync(join(assetsDir(), name)).toString('base64')
+    })
+    return writeBackup(filePaths[0], archive)
+  })
   ipcMain.handle('app:info', () => ({
     version: app.getVersion(),
     contestBuild: secrets.isContestBuild,

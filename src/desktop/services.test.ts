@@ -44,3 +44,16 @@ test('without credentials no external AI or Canvas calls are needed', async () =
     expect(await chat({ messages: [] })).toMatchObject({ ok: false, error: 'no_key' })
   } finally { f.dispose() }
 })
+
+test('rejects insecure or credential-bearing Canvas URLs before saving', async () => {
+  const f = fixture()
+  try {
+    const keys = f.load()
+    for (const canvasUrl of ['http://example.org', 'https://user:pass@example.org', 'https://example.org/?token=value']) {
+      await expect(keys.update({ canvasUrl, canvasToken: 'value' })).rejects.toThrow('HTTPS')
+    }
+    expect(keys.status().hasCanvasToken).toBe(false)
+    await keys.update({ canvasUrl: 'https://example.org', canvasToken: 'valid' })
+    expect((await keys.getCanvas()).token).toBe('valid')
+  } finally { f.dispose() }
+})

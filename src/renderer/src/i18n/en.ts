@@ -432,6 +432,13 @@ const en = {
     footer: 'Everything stays on this computer. You can switch any time in Settings.'
   },
   settings: {
+    backup: 'Export data',
+    backupHint: 'Choose a folder for an unencrypted copy of your study data and images. API keys and tokens stay in your keychain.',
+    backupError: 'Could not export the profile. Check that your images are available and the folder is writable.',
+    savedBackup: 'Saved {{name}}',
+    restore: 'Import a trusted Scholar Board backup',
+    restoreError: 'Import failed. Use a complete export and a fresh profile.',
+    keychainError: 'Could not save credentials. Unlock the system keychain and try again.',
     dataSource: 'Data',
     currentMode: 'Current data',
     mode: { demo: 'Demo', canvas: 'Canvas', manual: 'Manual' },

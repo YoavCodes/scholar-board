@@ -1,6 +1,6 @@
 # Scholar Board on Electrobun
 
-Use Node 24, npm, Bun and Hutch. The default build runs Vite and uses Electrobun 2.0.8 with the system WebView. Extract the release tar.zst in artifacts and launch bin/launcher, or run the dev build with npm start.
+Use Node 24, npm, Bun and Hutch. The default build runs Vite and Electrobun 2.0.8 with the system WebView. Extract the release tar.zst in artifacts and launch bin/launcher, or use the development build with npm start.
 
 ```sh
 npm ci
@@ -11,6 +11,30 @@ npm run build
 npm start
 ```
 
-The native bridge implements ScholarApi using typed RPC, including streaming, cancellation, Canvas sync, HEIC conversion on macOS, external links and menu messages. The existing app screens use the same React components and Dexie database code. New profiles are separate from Electron. Images live as data URLs in the corresponding note. There is no migration for existing sb-asset URLs or Electron credentials. API tokens use Bun.secrets and require a working OS keychain. Only presence flags and the Canvas URL go to settings.json. The port uses user-supplied keys and leaves the embedded-key contest configuration with the original Electron target.
+The native bridge implements ScholarApi using typed RPC, including streaming, cancellation, Canvas sync, HEIC conversion on macOS, external links and menu messages. Both targets use the same React components and Dexie schema. Images in Electrobun notes use data URLs. API tokens use Bun.secrets and require an unlocked OS keychain. Only presence flags and the Canvas URL go to settings.json. The Electrobun build uses user-supplied keys. Contest builds with embedded keys still target Electron.
 
-The original `npm run electron:build` and `npm run smoke` use Electron and Playwright. The Bun service tests exercise the new credential adapter with a test keychain and check offline behavior. To verify the native build with no accounts, use a fresh profile, load demo data, move between pages with Ctrl+1 through Ctrl+5, and open the command palette with Ctrl+K. OS chrome and macOS menus differ from Electron. Linux ARM64 was exercised locally. Live Canvas, AI providers and other platforms need separate validation.
+## Move an existing Electron profile
+
+1. Keep a backup of the existing profile and its assets. Run the Electron target **from this branch** with the original profile selected. The earlier upstream app lacks the export command. Confirm that the expected courses and notes are visible.
+2. Choose **Settings → Export data** and select a private directory. The JSON includes all study tables and embeds locally stored note images. It is unencrypted. Protect it like the original profile. Missing local images cause export to fail.
+3. On first launch of Electrobun, choose **Import a trusted Scholar Board backup**. Import checks the format, table set, record keys and completed onboarding flag. It writes a single IndexedDB transaction into an empty profile. Existing profiles cannot be merged or overwritten.
+4. Check the restored courses, tasks, notes and images before retiring the old profile. Reconnect Canvas and enter API keys again. Credentials and local appearance preferences stay outside the export.
+
+Backups are assembled in memory. Test very large photo collections separately. Only import files you created and trust.
+
+## Verification
+
+`npm run electron:build` and `npm run smoke` exercise the Electron target with Playwright. The Bun tests use an in-memory keychain, mocked Canvas pages and a split UTF-8 stream. Run `bun scripts/keychain-smoke.ts` with a working keyring to test disposable credentials in a unique namespace.
+
+For the packaged Linux ARM64 migration check, install Xvfb, xauth, xdotool and Python 3. Use an English GTK desktop, default scaling and a dedicated virtual display without a window manager. The test clicks the actual import, settings and export controls. It compares each row of the restored database with the Electron demo export. The only stub is the directory choice during creation of the Electron fixture.
+
+```sh
+npm run electron:build
+fixture=$(xvfb-run -a node scripts/export-fixture.mjs)
+npm run build
+mkdir -p desktop-build/unpacked
+tar --zstd -xf artifacts/stable-linux-arm64-*.tar.zst -C desktop-build/unpacked
+xvfb-run -a -s '-screen 0 1600x1000x24' python3 scripts/smoke-migration.py desktop-build/unpacked/ScholarBoard/bin/launcher "$fixture"
+```
+
+Linux ARM64 was exercised locally. Live Canvas and AI providers, signed installers, macOS window controls and HEIC conversion, Windows and very large archives require separate verification. The upstream packaging commands remain available for Electron.

@@ -7,6 +7,7 @@ type Call<F extends (...args: any[]) => Promise<unknown>> = {
 export type Desktop = {
   bun: {
     requests: {
+      backup: Call<ScholarApi['backup']['save']>
       info: Call<ScholarApi['app']['info']>
       jpeg: { params: { data: string, ext: string }, response: string | null }
       status: Call<ScholarApi['secrets']['status']>

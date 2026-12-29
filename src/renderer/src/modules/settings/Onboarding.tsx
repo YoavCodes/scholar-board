@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import type { LucideIcon } from 'lucide-react'
 import { Icon, Spinner } from '../../components/ui'
 import { startBlank, startDemo } from '../../lib/sync'
+import { restoreProfile } from '../../lib/backup'
 import { CanvasConnect } from './CanvasConnect'
 
 function Option({ icon, title, desc, tag, onClick, busy }: { icon: LucideIcon; title: string; desc: string; tag?: string; onClick: () => void; busy?: boolean }): ReactNode {
@@ -24,6 +25,7 @@ function Option({ icon, title, desc, tag, onClick, busy }: { icon: LucideIcon; t
 /** First launch: pick demo data, Canvas, or a blank start. */
 export function Onboarding(): ReactNode {
   const { t } = useTranslation()
+  const [error, setError] = useState(false)
   const [step, setStep] = useState<'choose' | 'canvas'>('choose')
   const [busy, setBusy] = useState<string | null>(null)
   const [url, setUrl] = useState('https://canvas.sna.edu.cn')
@@ -37,9 +39,24 @@ export function Onboarding(): ReactNode {
       <div className="no-drag w-[520px]">
         {step === 'choose' ? (
           <>
+            {error && <p role="alert" className="text-bad">{t('settings.restoreError')}</p>}
             <h1 className="font-serif text-h1 font-medium">{t('onboarding.title')}</h1>
             <p className="mt-2 mb-8 text-sm leading-relaxed text-fg-2">{t('onboarding.subtitle')}</p>
             <div className="space-y-2">
+              <label className="block cursor-pointer text-sm text-accent">
+                {t('settings.restore')}
+                <input type="file" className="sr-only" accept=".json,application/json" onChange={async event => {
+                  const file = event.currentTarget.files?.[0]
+                  event.currentTarget.value = ''
+                  if (!file) return
+                  try {
+                    await restoreProfile(file)
+                    location.reload()
+                  } catch {
+                    setError(true)
+                  }
+                }} />
+              </label>
               <Option
                 icon={Sparkles}
                 title={t('onboarding.demo')}

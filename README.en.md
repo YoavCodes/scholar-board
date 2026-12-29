@@ -4,6 +4,8 @@
 
 # Scholar Board
 
+This branch runs on Electrobun. See [setup, migration and tests](ELECTROBUN.md). Release downloads below are upstream Electron packages.
+
 **An AI study copilot that knows your courses**
 
 Grades, timetable, homework, notes, practice and college planning in one desktop app. Your data stays on your computer.

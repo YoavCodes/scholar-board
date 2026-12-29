@@ -415,6 +415,13 @@ const zh = {
     footer: '所有数据都保存在这台电脑上。之后可以在“设置”中随时切换。'
   },
   settings: {
+    backup: '导出数据',
+    backupHint: '选择文件夹保存未加密的学习数据和图片。不会导出密钥和令牌。',
+    backupError: '导出失败，请确认图片可用且文件夹可写。',
+    savedBackup: '已保存 {{name}}',
+    restore: '导入可信的 Scholar Board 备份',
+    restoreError: '导入失败。请在空白资料中导入完整的备份。',
+    keychainError: '无法保存凭据，请解锁系统钥匙串后重试。',
     dataSource: '数据',
     currentMode: '当前数据',
     mode: { demo: '演示数据', canvas: 'Canvas', manual: '手动' },

@@ -13,14 +13,20 @@ import { getCanvas } from './credentials'
 async function getAll(base: string, token: string, path: string): Promise<any[]> {
   let url: string | null = `${base}/api/v1${path}${path.includes('?') ? '&' : '?'}per_page=100`
   const out: any[] = []
+  const origin = new URL(base)
+  if (origin.protocol !== 'https:' || origin.username || origin.password)
+    throw new Error('Canvas requires an HTTPS address without embedded credentials')
+  const seen = new Set<string>()
   while (url) {
-    const res: Response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+    if (seen.has(url) || new URL(url).origin !== origin.origin) throw new Error('Invalid Canvas pagination link')
+    seen.add(url)
+    const res: Response = await fetch(url, { redirect: 'error', headers: { Authorization: `Bearer ${token}` } })
     if (!res.ok) throw Object.assign(new Error(`${res.status} ${res.statusText}`), { status: res.status })
     const body = await res.json()
     if (Array.isArray(body)) out.push(...body)
     else return [body]
     const next: RegExpMatchArray | null | undefined = res.headers.get('link')?.match(/<([^>]+)>;\s*rel="next"/)
-    url = next ? next[1] : null
+    url = next ? new URL(next[1], url).href : null
   }
   return out
 }
