@@ -1,5 +1,5 @@
 import type { ChatReply, ChatRequest, Result, ToolCall, VisionRequest } from '@shared/types'
-import { getKey } from './secrets'
+import { getKey } from './credentials'
 
 // Both providers speak the OpenAI chat-completions dialect, so plain fetch is enough.
 const DEEPSEEK = { base: 'https://api.deepseek.com', model: 'deepseek-chat' }
@@ -56,7 +56,7 @@ function deepseekBody(req: ChatRequest, stream: boolean): Record<string, unknown
 }
 
 export async function chat(req: ChatRequest): Promise<Result<ChatReply>> {
-  const key = getKey('deepseek')
+  const key = await getKey('deepseek')
   if (!key) return fail('no_key', 'DeepSeek API key is not set')
   try {
     const res = await post(`${DEEPSEEK.base}/chat/completions`, key, deepseekBody(req, false))
@@ -101,7 +101,7 @@ async function readStream(res: Response, onDelta: (d: string) => void): Promise<
 }
 
 export async function stream(id: string, req: ChatRequest, onDelta: (d: string) => void): Promise<Result<string>> {
-  const key = getKey('deepseek')
+  const key = await getKey('deepseek')
   if (!key) return fail('no_key', 'DeepSeek API key is not set')
   const ctrl = new AbortController()
   controllers.set(id, ctrl)
@@ -117,7 +117,7 @@ export async function stream(id: string, req: ChatRequest, onDelta: (d: string) 
 }
 
 export async function vision(id: string, req: VisionRequest, onDelta: (d: string) => void): Promise<Result<string>> {
-  const key = getKey('zhipu')
+  const key = await getKey('zhipu')
   if (!key) return fail('no_key', 'Zhipu API key is not set')
   const ctrl = new AbortController()
   controllers.set(id, ctrl)
@@ -154,7 +154,7 @@ export async function vision(id: string, req: VisionRequest, onDelta: (d: string
 
 /** Layout-preserving OCR for printed pages, screenshots and PDFs (data: URL). Returns Markdown. */
 export async function ocr(file: string): Promise<Result<string>> {
-  const key = getKey('zhipu')
+  const key = await getKey('zhipu')
   if (!key) return fail('no_key', 'Zhipu API key is not set')
   try {
     const res = await post(`${ZHIPU.base}/layout_parsing`, key, { model: ZHIPU.ocr, file })

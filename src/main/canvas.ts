@@ -6,7 +6,7 @@ import type {
   CanvasSyncPayload,
   Result
 } from '@shared/types'
-import { getCanvas } from './secrets'
+import { getCanvas } from './credentials'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -14,12 +14,12 @@ async function getAll(base: string, token: string, path: string): Promise<any[]>
   let url: string | null = `${base}/api/v1${path}${path.includes('?') ? '&' : '?'}per_page=100`
   const out: any[] = []
   while (url) {
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+    const res: Response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
     if (!res.ok) throw Object.assign(new Error(`${res.status} ${res.statusText}`), { status: res.status })
     const body = await res.json()
     if (Array.isArray(body)) out.push(...body)
     else return [body]
-    const next = res.headers.get('link')?.match(/<([^>]+)>;\s*rel="next"/)
+    const next: RegExpMatchArray | null | undefined = res.headers.get('link')?.match(/<([^>]+)>;\s*rel="next"/)
     url = next ? next[1] : null
   }
   return out
@@ -82,7 +82,7 @@ async function pool<T, R>(items: T[], size: number, fn: (t: T) => Promise<R>): P
 }
 
 export async function sync(): Promise<Result<CanvasSyncPayload>> {
-  const { url, token } = getCanvas()
+  const { url, token } = await getCanvas()
   if (!token) return { ok: false, error: 'not_configured', message: 'Canvas is not connected' }
   try {
     const [me] = await getAll(url, token, '/users/self')

@@ -35,3 +35,9 @@ promo2/out/
 promo2/music/pool/
 promo2/video/public/music/
 promo2/video/public/sfx/
+
+/.hutch/
+/desktop-build/
+/artifacts/
+/out/
+/.cottontail-tmp/

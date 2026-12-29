@@ -1,3 +1,4 @@
+import { useCredentials } from './credentials'
 import { app, BrowserWindow, ipcMain, Menu, nativeTheme, net, protocol, shell, type MenuItemConstructorOptions } from 'electron'
 import { execFile } from 'child_process'
 import { promisify } from 'util'
@@ -20,6 +21,7 @@ protocol.registerSchemesAsPrivileged([
 // Smoke tests run against a throwaway profile.
 if (process.env.SB_USER_DATA) app.setPath('userData', process.env.SB_USER_DATA)
 
+useCredentials(secrets)
 const assetsDir = (): string => join(app.getPath('userData'), 'assets')
 
 const BG = { light: '#FBFAF8', dark: '#1F1E1C' }
